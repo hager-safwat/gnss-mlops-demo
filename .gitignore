@@ -1,0 +1,9 @@
+# Files Git must never upload
+.DS_Store
+__pycache__/
+*.pyc
+.venv/
+mlruns/
+*.pt
+*.pth
+data/
