@@ -1,0 +1,9 @@
+# Never send these to Docker: they are big, private to this Mac, or not needed to serve
+.venv/
+.git/
+mlruns/
+mlflow.db
+day1/
+__pycache__/
+*.pyc
+.DS_Store

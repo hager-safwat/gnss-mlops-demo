@@ -16,40 +16,13 @@ import torch
 from sklearn.metrics import accuracy_score, f1_score
 from torch import nn
 
-from data import WINDOW_LENGTH, make_dataset
+from data import make_dataset
+from model import EventDetectorCNN, preprocess
 
 # Where MLflow stores runs: a small SQLite database file in the project root.
 # A database (not plain folders) is needed for the Model Registry.
 TRACKING_URI = "sqlite:///mlflow.db"
 EXPERIMENT_NAME = "gnss-event-detection"
-
-
-class EventDetectorCNN(nn.Module):
-    """Two 1D convolution blocks, then global average pooling, then one output logit."""
-
-    def __init__(self, hidden_channels: int):
-        super().__init__()
-        self.features = nn.Sequential(
-            # in_channels=1: one displacement value per day
-            nn.Conv1d(1, hidden_channels, kernel_size=7, padding=3),
-            nn.ReLU(),
-            nn.Conv1d(hidden_channels, hidden_channels, kernel_size=7, padding=3),
-            nn.ReLU(),
-            nn.AdaptiveAvgPool1d(1),  # average over time -> works for any window length
-        )
-        self.classifier = nn.Linear(hidden_channels, 1)  # 1 logit: event or not
-
-    def forward(self, x):
-        # x: (batch, WINDOW_LENGTH) -> add channel dimension -> (batch, 1, WINDOW_LENGTH)
-        x = x.unsqueeze(1)
-        x = self.features(x).squeeze(-1)  # (batch, hidden_channels)
-        return self.classifier(x).squeeze(-1)  # (batch,)
-
-
-def preprocess(signals: np.ndarray) -> torch.Tensor:
-    """Remove each window's mean, so the model sees shape, not absolute position."""
-    centered = signals - signals.mean(axis=1, keepdims=True)
-    return torch.from_numpy(centered.astype(np.float32))
 
 
 def main():
