@@ -33,3 +33,17 @@ def test_predict_rejects_non_numbers(client):
 def test_predict_rejects_missing_field(client):
     response = client.post("/predict", json={})
     assert response.status_code == 422
+
+
+def test_predict_is_logged_with_latency(client, caplog):
+    caplog.set_level("INFO", logger="gnss-api")
+    client.post("/predict", json={"displacements": VALID_WINDOW})
+    messages = [record.getMessage() for record in caplog.records]
+    assert any(m.startswith("prediction probability=") for m in messages)
+    assert any("path=/predict status=200 latency_ms=" in m for m in messages)
+
+
+def test_health_is_not_logged(client, caplog):
+    caplog.set_level("INFO", logger="gnss-api")
+    client.get("/health")
+    assert not any("path=/health" in record.getMessage() for record in caplog.records)

@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
         - name: gnss-api
-          image: gnss-api:1.0      # the image built on Day 3
+          image: gnss-api:1.1      # 1.0 on Day 3; 1.1 adds logging (Day 7)
           imagePullPolicy: Never   # use the image loaded into minikube, never download it
           ports:
             - containerPort: 8000  # uvicorn listens here inside the container
