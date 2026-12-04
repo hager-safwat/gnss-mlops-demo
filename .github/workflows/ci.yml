@@ -1,0 +1,46 @@
+# Continuous Integration: on every push or pull request, GitHub runs this on a fresh Linux machine.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Get a copy of the repository onto the fresh machine
+      - uses: actions/checkout@v7
+
+      # 2. Install the same Python version as the Docker image
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      # 3. Install only what the tests need: CPU PyTorch, the serving libraries, pytest
+      - name: Install dependencies
+        run: |
+          pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements-serve.txt pytest==9.2.0 httpx==0.29.0
+
+      # 4. Run the tests. If one fails, the workflow stops here with a red cross.
+      - name: Run tests
+        run: python -m pytest -v
+
+      # 5. Check the Docker image still builds. The real weights are not on GitHub,
+      #    so the image gets a dummy checkpoint (random weights): never deploy this image.
+      - name: Build Docker image
+        run: |
+          python tests/dummy_checkpoint.py artifacts/model.pt
+          docker build -t gnss-api:ci .
+
+      # 6. Smoke test: start the container and check /health answers within 30 seconds
+      - name: Smoke test the container
+        run: |
+          docker run -d --name api -p 8000:8000 gnss-api:ci
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:8000/health; then echo; echo "Container is healthy"; exit 0; fi
+            sleep 1
+          done
+          echo "Container did not become healthy"; docker logs api; exit 1
