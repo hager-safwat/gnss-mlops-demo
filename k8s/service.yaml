@@ -1,0 +1,12 @@
+# The restaurant's fixed phone number for all gnss-api pods
+apiVersion: v1
+kind: Service
+metadata:
+  name: gnss-api
+spec:
+  type: NodePort                   # also open a door for calls from outside the cluster
+  selector:
+    app: gnss-api                  # send calls to every READY pod carrying this label
+  ports:
+    - port: 80                     # the number callers dial (inside the cluster)
+      targetPort: 8000             # the port the container really listens on

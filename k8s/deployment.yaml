@@ -1,0 +1,42 @@
+# The order sheet for the manager: "keep 2 trays of gnss-api running, always"
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gnss-api
+  labels:
+    app: gnss-api
+spec:
+  replicas: 2                      # desired state: 2 pods
+  selector:
+    matchLabels:
+      app: gnss-api                # the manager is responsible for pods with this label
+  template:                        # the mould every new pod is made from
+    metadata:
+      labels:
+        app: gnss-api              # each pod gets this label, so manager and Service find it
+    spec:
+      containers:
+        - name: gnss-api
+          image: gnss-api:1.0      # the image built on Day 3
+          imagePullPolicy: Never   # use the image loaded into minikube, never download it
+          ports:
+            - containerPort: 8000  # uvicorn listens here inside the container
+          readinessProbe:          # "taste before serving": no traffic until /health answers
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:           # "is it still alive?": restart the container if /health stops answering
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          resources:
+            requests:              # what the pod is guaranteed (used to choose a node)
+              cpu: 250m            # 250 millicores = a quarter of one CPU core
+              memory: 256Mi
+            limits:                # the ceiling: above the memory limit the container is killed
+              cpu: "1"
+              memory: 1Gi
